@@ -1,5 +1,6 @@
 import type { ShellRow } from '../../types'
 import { ago, duration, firstLine } from '../format'
+import { followedFile, outputPathOf } from './tail'
 
 // The background shells this session started, for Now › Shells. Claude Code gives a mod no list of them, so the rows
 // are built from the session's own calls: a Bash or PowerShell call that went to the background, a Monitor, and what
@@ -17,13 +18,21 @@ const capped = (line: string): string => (line.length > COMMAND_CHARS ? line.sli
 // The row of a call that left a shell open in the background, or null: a Bash or PowerShell result with a background
 // task id (Claude asked for it, or the person sent the command there), a Monitor's with its task id. The command is
 // its first line; a Monitor on a WebSocket shows its description, as a URL can carry a token. `owner` is the agent
-// whose final response terminates the command, which then gets no notification.
-export const shellFrom = (tool: string, input: Record<string, unknown>, result: unknown, agentId: string, startedAt: number): ShellRow | null => {
+// whose final response terminates the command, which then gets no notification. `said` is the result as the model reads
+// it, which names the output file; a Bash command's own redirect is resolved against `cwd`, the session's folder (Windows
+// PowerShell's `>` writes UTF-16, so its redirects aren't followed).
+export const shellFrom = (tool: string, input: Record<string, unknown>, result: unknown, agentId: string, startedAt: number, said = '', cwd = ''): ShellRow | null => {
   const r = (typeof result === 'object' && result !== null ? result : {}) as Record<string, unknown>
   const id = SHELL_TOOLS.includes(tool) ? text(r.backgroundTaskId) : tool === 'Monitor' ? text(r.taskId) : ''
   if (!id) return null
   const line = firstLine(text(input.command)).replace(/\r$/, '') || (tool === 'Monitor' ? firstLine(text(input.description)) : '')
-  return { id, tool, command: capped(line), startedAt, endedAt: 0, status: 'running', owner: r.backgroundEndsWithFinalResponse === true ? agentId : '' }
+  const output = outputPathOf(said, id)
+  const follows = tool === 'Bash' ? followedFile(text(input.command), cwd) : ''
+  return {
+    id, tool, command: capped(line), startedAt, endedAt: 0, status: 'running', owner: r.backgroundEndsWithFinalResponse === true ? agentId : '',
+    ...(output ? { output } : {}),
+    ...(follows ? { follows } : {}),
+  }
 }
 
 const isRunning = (s: ShellRow): boolean => s.status === 'running'

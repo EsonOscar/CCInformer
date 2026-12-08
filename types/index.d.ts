@@ -166,7 +166,9 @@ export type EnvTask = {
 // A background shell this session started (Bash, PowerShell or Monitor). `command` is its first line, capped; the
 // mod never writes it outside session state. `status`: 'running', or the word that ended it. `endedAt`: 0 while it
 // runs. `owner`: the agent whose turn's end ends it ('' for none).
-export type ShellRow = { id: string; tool: string; command: string; startedAt: number; endedAt: number; status: string; owner: string }
+// `output`: the shell's own output file, as its call's result named it; `follows`: the file its command redirects its
+// output to. Both optional: a row an older version stored has neither.
+export type ShellRow = { id: string; tool: string; command: string; startedAt: number; endedAt: number; status: string; owner: string; output?: string; follows?: string }
 
 // Now's views: what runs and where it points, the other sessions, and the background shells.
 export type NowView = 'env' | 'sessions' | 'shells'
@@ -359,7 +361,7 @@ declare module 'claude-code' {
       debugView: DebugView
       workView: WorkView
       // Each area's selected row, '' for none: Work's run shown in full ('' shows the running one), Code's file
-      // whose diff shows. Per-row actions act on it.
+      // whose diff shows, Now's shell whose output shows. Per-row actions act on it.
       selected: Record<Area, string>
       // The workflow phase Work shows; '' follows the live one.
       phase: string
@@ -374,6 +376,9 @@ declare module 'claude-code' {
       envTasks: EnvTask[]
       // The background shells this session started, the ended ones too (hooks/env/shells.ts).
       shells: ShellRow[]
+      // A counter bumped when what Now › Shells shows of a shell's output changed, so the pane draws it again. A number
+      // only: the output itself stays in env/tail-run.ts's memory.
+      shellTailAt: number
       nowView: NowView
       // The pack's processes on this machine, read while Now › Env shows; free memory, read with them and while a
       // heavy task of this session runs.

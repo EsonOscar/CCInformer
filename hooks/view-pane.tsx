@@ -22,6 +22,7 @@ import { RulesView, shownFindings } from './view-rules'
 import { SessionsView } from './view-sessions'
 import { SettingsView } from './view-settings'
 import type { AgentField } from './core/skills'
+import type { TailShown } from './env/tail'
 import { ShellsView } from './view-shells'
 import { StatsView } from './view-stats'
 import { usageLine } from './usage'
@@ -61,6 +62,8 @@ export type PaneData = {
   ciActive: CiActiveState
   tasks: EnvTask[]
   shells: ShellRow[]
+  // What Now › Shells shows under the selected shell (its output's end, kept in memory only); null for nothing.
+  shellTail: TailShown | null
   processes: ProcessList | null
   memory: MemoryReading | null
   // A Godot game's telemetry; null when the repo isn't one.
@@ -122,6 +125,8 @@ export type PaneNav = {
   resetAgents: () => void
   screenshot: () => void
   offerTelemetry: () => void
+  // Selects a shell in Now › Shells, or clears it.
+  pickShell: (id: string) => void
 }
 
 // Each area's badge: its worst item.
@@ -182,7 +187,7 @@ export const PaneView = (k: Kit, title: string, d: PaneData, nav: PaneNav): JSX.
   const view =
     d.area === 'now' && d.nowView === 'env' ? EnvView(k, d.tasks, d.processes, d.memory, d.telemetry, d.now, { screenshot: nav.screenshot, offerFile: nav.offerTelemetry })
     : d.area === 'now' && d.nowView === 'sessions' ? SessionsView(k, d.sessions, d.selfId, d.cwd, d.now)
-    : d.area === 'now' && d.nowView === 'shells' ? ShellsView(k, d.shells, d.now)
+    : d.area === 'now' && d.nowView === 'shells' ? ShellsView(k, d.shells, d.now, { selected: d.selected.now, pick: nav.pickShell, tail: d.shellTail })
     : d.area === 'code' && shown === 'git' ? GitView(k, d.git, d.ci, d.now, width, !d.isActive, gitNav)
     : d.area === 'code' && shown === 'rules' ? RulesView(k, d.findings, d.dismissed, d.checkRuns, checkIds, d.now, rulesNav)
     : d.area === 'code' && shown === 'budgets' ? BudgetsView(k, d.budgets, d.now, nav.measure)

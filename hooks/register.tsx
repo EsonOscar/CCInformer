@@ -11,6 +11,8 @@ import { createChecks } from './checks/run'
 import { programCandidates, skipReason } from './checks/tools'
 import { createPlans } from './plans/run'
 import { telemetryStatus } from './env/telemetry'
+import { createShellTail } from './env/tail-run'
+import type { ShellTail } from './env/tail-run'
 import { createTelemetry } from './env/telemetry-run'
 import { CI_IDLE, CI_TEXTS, isGuardedTurn, isReadOnlyTool } from './ci/investigate'
 import { createCiActive } from './ci/run'
@@ -147,9 +149,12 @@ const packFailedAtom = atom({ plugin: 'ccinformer', key: 'packFailed' } as const
 const gateRulesAtom = atom({ plugin: 'ccinformer', key: 'gateRules' } as const, null as GateRules | null)
 const sessionApprovalsAtom = atom({ plugin: 'ccinformer', key: 'sessionApprovals' } as const, [] as string[])
 const envTasksAtom = atom({ plugin: 'ccinformer', key: 'envTasks' } as const, [] as EnvTask[])
-// The background shells this session started, for Now › Shells. Each holds its command's first line, which stays here:
-// nothing writes a row to the store, a file, a toast, the status line or a note for Claude.
+// The background shells this session started, for Now › Shells. Each holds its command's first line and the paths of
+// its output file and of the file its command redirects to, which stay here: nothing writes a row to the store, a file,
+// a toast, the status line or a note for Claude.
 const shellsAtom = atom({ plugin: 'ccinformer', key: 'shells' } as const, [] as ShellRow[])
+// Bumped when the selected shell's shown output changed, so the pane draws it again; the output stays in env/tail-run.ts.
+const shellTailAtAtom = atom({ plugin: 'ccinformer', key: 'shellTailAt' } as const, 0)
 const nowViewAtom = atom({ plugin: 'ccinformer', key: 'nowView' } as const, 'env' as NowView)
 const processesAtom = atom({ plugin: 'ccinformer', key: 'processes' } as const, null as ProcessList | null)
 const memoryAtom = atom({ plugin: 'ccinformer', key: 'memory' } as const, null as MemoryReading | null)
@@ -434,6 +439,7 @@ type Live = {
   installTelemetry: () => Promise<string>
   screenshot: () => Promise<void>
   offerTelemetry: () => Promise<void>
+  shellTail: ShellTail
 }
 let live: Live | null = null
 // The full name of the pack-checking tool as the engine registered it ('' until it has, or if it couldn't).
@@ -789,6 +795,14 @@ export const register: Register = on => {
       save: state => update($, telemetryAtom, () => state),
       toast: text => void $.ui.toast(text), // asked
     })
+    // Now › Shells: the end of the selected shell's output (env/tail-run.ts), read while Shells shows with a shell
+    // selected. The lines stay in its memory; only a counter goes to state, so the pane draws them again.
+    const shellTail = createShellTail($, {
+      solo,
+      shells: () => read($, shellsAtom),
+      selected: async () => (await read($, selectedAtom)).now,
+      changed: () => update($, shellTailAtAtom, n => n + 1),
+    })
 
     let ticks = 0
     let wasGameLive = false
@@ -895,6 +909,8 @@ export const register: Register = on => {
       if (isEnvOpen) wasGameLive = isGameLive
       const isEnvShown = isEnvOpen && (active || isGameLive)
       if (isEnvOpen) void telemetry.refresh()
+      // The selected shell's output: one stat a second, a read only when it grew.
+      if (isOpen && area === 'now' && (await read($, nowViewAtom)) === 'shells') void shellTail.refresh()
       if (isGameFlipped || (isEnvShown && ticks % PROCESSES_EVERY_TICKS === 0)) void refreshProcesses()
       else if (envTasks.some(t => t.isHeavy) && ticks % MEMORY_EVERY_TICKS === 0 && may('bg.memoryProbe')) void probeMemory()
       const isPlansShown = isOpen && area === 'work' && (await read($, workViewAtom)) === 'plans'
@@ -916,6 +932,7 @@ export const register: Register = on => {
       if (area === 'work' && (await read($, workViewAtom)) === 'plans') await plans.refresh()
       if (area === 'now') await beat(await $.clock.now()).then(readSessions)
       if (area === 'now' && (await read($, nowViewAtom)) === 'env') await Promise.all([refreshProcesses(), telemetry.refresh()])
+      if (area === 'now' && (await read($, nowViewAtom)) === 'shells') await shellTail.refresh({ isPick: true })
       if (area === 'debug') await queueChoices($).then(loadSkills)
       // A pack that couldn't be read at start is tried again whenever Debug is shown or refreshed.
       if (area === 'debug' && !packReport) await reloadPack().catch(() => undefined)
@@ -1051,6 +1068,7 @@ export const register: Register = on => {
       installTelemetry: telemetry.install,
       screenshot: telemetry.screenshot,
       offerTelemetry: telemetry.offerFile,
+      shellTail,
     }
     $.clock.every(TICK_MS, () => void tick())
     void beat(startedAt)
@@ -1268,7 +1286,7 @@ export const register: Register = on => {
     const outcome: ToolOutcome = 'deny' in result && result.deny ? 'denied' : result.isError ? 'error' : 'ok'
     await update($, toolsAtom, list => list.map(r => (r.id === row.id ? { ...r, ms, outcome } : r)))
     // The shell a call left open in the background, if it did: Now › Shells lists it.
-    const shell = outcome === 'ok' ? shellFrom(tool, input, result.result, e.agentId ?? '', startedAt) : null
+    const shell = outcome === 'ok' ? shellFrom(tool, input, result.result, e.agentId ?? '', startedAt, result.text ?? '', cwd) : null
     if (shell) await update($, shellsAtom, list => withShell(list, shell))
     // A call that went to the background keeps its task under the background id, with the agent whose final response
     // ends it (such a command gets no notification); any other one has ended.
@@ -1430,9 +1448,12 @@ export const register: Register = on => {
       read($, budgetsAtom), read($, plansAtom), read($, usageAtom), read($, paneTopAtom), read($, ciActiveAtom), read($, versionAtom), read($, permissionsAtom), read($, skillsAtom), read($, packFailedAtom), read($, telemetryAtom),
     ])
     const shells = await read($, shellsAtom)
+    // Read so a change to the shown output draws the pane again; the output itself comes from the helper's memory.
+    await read($, shellTailAtAtom)
     const data = {
       area, nowView, codeView, workView, debugView, selected, phase, isActive, now, git, ci, showAllFiles, diff, agents, runs, statsName, stats,
       tools, steps, compactions, sessions, pack, packFailed, findings, dismissed, checkRuns, budgets, plans, usage, tasks, shells, processes, memory, selfId, cwd, version, permissions, skills,
+      shellTail: live?.shellTail.shown() ?? null,
       telemetry: telemetryState ?? null,
       ciActive: { ...CI_IDLE, ...ciActive },
       width: e.props.bodyColumns, rows: e.props.scroll.bodyRows, scrollTop: e.props.scroll.offset, contentTop,
@@ -1466,6 +1487,8 @@ export const register: Register = on => {
         void update($, phaseAtom, () => '')
       },
       pickStats: name => void update($, statsNameAtom, () => name),
+      // A shell in Now › Shells, or '' to clear it; its file is picked afresh and read at once.
+      pickShell: id => void update($, selectedAtom, s => ({ ...s, now: id })).then(() => live?.shellTail.refresh({ isPick: true })),
       // A plan's header: selects it (Work keeps one selected row, so a run's selection gives way), or clears it.
       pickPlan: path => void update($, selectedAtom, s => ({ ...s, work: s.work === PLAN_SELECTED + path ? '' : PLAN_SELECTED + path })),
       archivePlan: path => void live?.archive(path),
