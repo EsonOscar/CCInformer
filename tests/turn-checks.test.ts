@@ -1,4 +1,4 @@
-import { expect, test } from 'claude-code/testing'
+import { expect } from 'claude-code/testing'
 import type { EngineInterface } from 'claude-code'
 
 import { createChecks } from '../hooks/checks/run'
@@ -6,6 +6,7 @@ import type { CheckDeps } from '../hooks/checks/run'
 import { OUTPUT_NOT_WRITTEN } from '../hooks/checks/tools'
 import type { CheckSpec, ResolvedPack } from '../hooks/packs/types'
 import type { CheckRun, Finding, PackReport } from '../types'
+import { test } from './kit'
 
 // The checks engine alone, with a hand-built `$` (the repo's files, a clock) and fake deps. A user pack always counts
 // as trusted and only a user pack can name a command check, so the trust gate, the per-check queues and a

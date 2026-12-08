@@ -1,8 +1,9 @@
-import { describe, expect, test } from 'claude-code/testing'
+import { describe, expect } from 'claude-code/testing'
 
 import { atPointer, isFresh, isOver, limitOf, parseValue, pickReading, shown, verdict } from '../hooks/budgets/gauge'
 import type { SourceResult } from '../hooks/budgets/gauge'
 import type { BudgetSpec } from '../hooks/packs/types'
+import { test } from './kit'
 
 const BROTLI: BudgetSpec = {
   id: 'start-brotli',

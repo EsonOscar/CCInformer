@@ -1,8 +1,9 @@
-import { describe, expect, test } from 'claude-code/testing'
+import { describe, expect } from 'claude-code/testing'
 
 import { NEW_INSTALL, NO_CHOICES, PERMISSIONS, PERMISSION_GROUPS, allSet, choicesFrom, explainPrompt, isAllowed, isPassive, startingChoices, toggled } from '../hooks/core/permissions'
 import type { PermissionId } from '../hooks/core/permissions'
 import { DEFAULT_SKILLS } from '../hooks/core/skills'
+import { test } from './kit'
 
 const ORDINARY = PERMISSIONS.filter(d => d.group !== 'safety').map(d => d.id)
 const SAFETY = PERMISSIONS.filter(d => d.group === 'safety').map(d => d.id)

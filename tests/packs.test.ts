@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'claude-code/testing'
+import { describe, expect } from 'claude-code/testing'
 
 import { cleanRemote, detect, normalizeRemote, remoteMatches } from '../hooks/packs/detect'
 import { PARSE_HINT, parseJsonc } from '../hooks/packs/jsonc'
@@ -10,6 +10,7 @@ import type { PackInput } from '../hooks/packs/resolve'
 import { isStoredTrust, runnableChecks, trustOf } from '../hooks/packs/trust'
 import type { ResolvedPack } from '../hooks/packs/types'
 import { checkPack, groupsOf, scanPattern } from '../hooks/packs/validate'
+import { test } from './kit'
 
 // A synthetic Vite shop: invented names, the shapes of a real repo.
 const VITE_PKG = JSON.stringify({ name: 'shop', devDependencies: { vite: '^5.0.0' } })

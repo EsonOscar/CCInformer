@@ -1,7 +1,8 @@
-import { describe, expect, mock, test } from 'claude-code/testing'
+import { describe, expect, mock } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
 
 import { AREAS, areaFor, isBuilt, keysOf, shownView, viewsFor } from '../hooks/areas'
+import { test } from './kit'
 
 describe('the areas and their keys', () => {
   test('no key is used twice within an area plus the global keys', async () => {
@@ -39,8 +40,6 @@ const PANE = {
 } as const
 
 const TYPED = { origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 160 } } as const
-// A test that draws every area on two surfaces runs past the default 5 s of real time on a busy machine.
-const TWO_SURFACES = { timeoutMs: 20_000 }
 
 // A repository on develop with one unstaged file, as git answers for it; gh isn't set up.
 const ANSWERS: [RegExp, string][] = [
@@ -117,7 +116,7 @@ const engine = (on: Parameters<TestBody>[1], store: Record<string, unknown> = { 
   return { opened, closed }
 }
 
-test('each view sits under its area, and Timeline is not drawn until it has a view, on the terminal and the desktop', TWO_SURFACES, async ($, on) => {
+test('each view sits under its area, and Timeline is not drawn until it has a view, on the terminal and the desktop', async ($, on) => {
   engine(on)
   await $.session.start({ cwd: '/repo', surface: 'terminal', isInteractive: true })
   await $.tool.call({ tool: 'Bash', command: 'git status' })
@@ -155,7 +154,7 @@ test('each view sits under its area, and Timeline is not drawn until it has a vi
   }
 })
 
-test('every hotkey drawn in an area is in its key map, and none is drawn twice, on the terminal and the desktop', TWO_SURFACES, async ($, on) => {
+test('every hotkey drawn in an area is in its key map, and none is drawn twice, on the terminal and the desktop', async ($, on) => {
   // A pack with a check and a budget, so every view of every area is drawn.
   engine(on, undefined, { pack: true })
   await $.session.start({ cwd: '/repo', surface: 'terminal', isInteractive: true })

@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'claude-code/testing'
+import { describe, expect } from 'claude-code/testing'
 
 import { classify, commandDir, endedTaskIds, envFilesFor, expandCommand, hostsIn } from '../hooks/env/classify'
 import { mergeLayers } from '../hooks/packs/merge'
@@ -6,6 +6,7 @@ import { NODE_VITE } from '../hooks/packs/node-vite'
 import type { PackManifest } from '../hooks/packs/types'
 import { bandTasks } from '../hooks/view-band'
 import type { EnvTask } from '../types'
+import { test } from './kit'
 
 // A synthetic Vite app: invented hosts and scripts, the shapes of a real one.
 const SCRIPTS = {

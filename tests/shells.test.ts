@@ -1,8 +1,9 @@
-import { describe, expect, test } from 'claude-code/testing'
+import { describe, expect } from 'claude-code/testing'
 
 import { taskEnds } from '../hooks/env/classify'
 import { MAX_SHELLS, closedShells, endedShells, openShells, ownedEnds, shellFacts, shellFrom, withShell } from '../hooks/env/shells'
 import type { ShellRow } from '../types'
+import { test } from './kit'
 
 // Invented commands and hosts throughout.
 const row = (id: string, over: Partial<ShellRow> = {}): ShellRow => ({ id, tool: 'Bash', command: 'npm run dev', startedAt: 1000, endedAt: 0, status: 'running', owner: '', ...over })

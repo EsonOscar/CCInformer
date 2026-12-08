@@ -1,9 +1,6 @@
-import { expect, mock, test } from 'claude-code/testing'
+import { expect, mock } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
-
-// These drive minutes of mocked time, a tick at a time: on a busy machine that takes longer than the default limit
-// in real time, which says nothing about the mod.
-const CLOCK_HEAVY = { timeoutMs: 20_000 }
+import { test } from './kit'
 
 const PANE = {
   plugin: 'ccinformer',
@@ -133,7 +130,7 @@ const engine = (on: Parameters<TestBody>[1], os: 'windows' | 'posix' | 'macos', 
   return { clock, calls, machine, toasts, kept, unames: () => unames }
 }
 
-test('Now › Env lists the processes the pack knows and the free memory, read every 30 s only while it shows', CLOCK_HEAVY, async ($, on) => {
+test('Now › Env lists the processes the pack knows and the free memory, read every 30 s only while it shows', async ($, on) => {
   const { clock, calls } = engine(on, 'windows')
   await $.session.start({ cwd: '/repo', surface: 'terminal', isInteractive: true })
   await clock.settle()
@@ -159,7 +156,7 @@ test('Now › Env lists the processes the pack knows and the free memory, read e
   expect(calls.processes).toBe(2)
 })
 
-test('the memory probe runs every 30 s only while a heavy task of this session runs, pane closed or not', CLOCK_HEAVY, async ($, on) => {
+test('the memory probe runs every 30 s only while a heavy task of this session runs, pane closed or not', async ($, on) => {
   const { clock, calls } = engine(on, 'windows')
   await $.session.start({ cwd: '/repo', surface: 'terminal', isInteractive: true })
   await clock.advance(90_000)
@@ -174,7 +171,7 @@ test('the memory probe runs every 30 s only while a heavy task of this session r
   expect(calls.memory).toBe(2)
 })
 
-test('on macOS, free memory comes from vm_stat, and uname tells it from Linux once, on the first read', CLOCK_HEAVY, async ($, on) => {
+test('on macOS, free memory comes from vm_stat, and uname tells it from Linux once, on the first read', async ($, on) => {
   const { clock, calls, unames } = engine(on, 'macos')
   await $.session.start({ cwd: '/repo', surface: 'terminal', isInteractive: true })
   await clock.advance(90_000)
@@ -194,7 +191,7 @@ test('on macOS, free memory comes from vm_stat, and uname tells it from Linux on
   expect(unames()).toBe(1)
 })
 
-test('a uname that fails, by its exit code or by not running, is asked again on the next read', CLOCK_HEAVY, async ($, on) => {
+test('a uname that fails, by its exit code or by not running, is asked again on the next read', async ($, on) => {
   const { clock, machine, unames } = engine(on, 'macos')
   machine.unameFailures = ['exit', 'throw']
   await $.session.start({ cwd: '/repo', surface: 'terminal', isInteractive: true })
@@ -217,7 +214,7 @@ test('a uname that fails, by its exit code or by not running, is asked again on 
   expect(unames()).toBe(3)
 })
 
-test('on Linux, uname says so once and /proc/meminfo is read', CLOCK_HEAVY, async ($, on) => {
+test('on Linux, uname says so once and /proc/meminfo is read', async ($, on) => {
   const linux = engine(on, 'posix')
   await $.session.start({ cwd: '/repo', surface: 'terminal', isInteractive: true })
   await $.tool.call({ tool: 'Bash', command: 'npm run e2e', run_in_background: true })
@@ -229,7 +226,7 @@ test('on Linux, uname says so once and /proc/meminfo is read', CLOCK_HEAVY, asyn
   expect(linux.toasts).toEqual(['Memory is low: 0.9 GB free'])
 })
 
-test('on Windows, uname never runs', CLOCK_HEAVY, async ($, on) => {
+test('on Windows, uname never runs', async ($, on) => {
   const { clock, calls, unames } = engine(on, 'windows')
   await $.session.start({ cwd: '/repo', surface: 'terminal', isInteractive: true })
   await $.tool.call({ tool: 'Bash', command: 'npm run e2e', run_in_background: true })
@@ -238,7 +235,7 @@ test('on Windows, uname never runs', CLOCK_HEAVY, async ($, on) => {
   expect(unames()).toBe(0)
 })
 
-test('low memory toasts once, and again only after it recovered', CLOCK_HEAVY, async ($, on) => {
+test('low memory toasts once, and again only after it recovered', async ($, on) => {
   const { clock, machine, toasts } = engine(on, 'windows')
   await $.session.start({ cwd: '/repo', surface: 'terminal', isInteractive: true })
   await $.tool.call({ tool: 'Bash', command: 'npm run e2e', run_in_background: true })

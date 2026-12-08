@@ -1,10 +1,11 @@
-import { describe, expect, test } from 'claude-code/testing'
+import { describe, expect } from 'claude-code/testing'
 
 import { collectNoise, newNoiseCache } from '../hooks/collect'
 import { handoffDiff } from '../hooks/ci/investigate'
 import { diffSections, generatedRule, isRewriteOnly, markNoise, rewriteCandidates, rewriteVerdicts } from '../hooks/git/noise'
 import type { NoiseRule } from '../hooks/packs/types'
 import type { FileChange } from '../types'
+import { test } from './kit'
 
 // A Godot-style pack's noise: the editor's cache folder and build output are generated; scenes and resources are
 // rewritten on save with new uids and counters, written the natural way (no leading space).

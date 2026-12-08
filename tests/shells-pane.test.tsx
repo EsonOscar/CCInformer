@@ -1,5 +1,6 @@
-import { expect, mock, test } from 'claude-code/testing'
+import { expect, mock } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
+import { test } from './kit'
 
 const PANE = {
   plugin: 'ccinformer',
@@ -111,11 +112,15 @@ test('a background Bash or PowerShell call and a Monitor are listed with their c
 })
 
 test('a shell stays open, counting, until its own notification ends it; an event line or another task ends nothing', async ($, on) => {
-  const { ui, clock } = await start($, on)
+  const { ui: first, clock } = await start($, on)
   await $.tool.call({ tool: 'Bash', command: 'npm run dev', run_in_background: true })
   await $.tool.call({ tool: 'Monitor', description: 'the build log', timeout_ms: 300000, command: 'tail -f build.log' } as never)
 
+  // The two minutes pass with the pane off screen: drawn at every tick, they took more real time than the rest of the
+  // file. Drawn again, it shows how long the shell has run.
+  await first.unmount()
   await clock.advance(125_000)
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
   expect(await ui.find({ type: 'Text', text: 'Bash · 2m05s' })).toBeDefined()
 
   await $.prompt.submit({ text: eventLine('mon-1'), ...notify })

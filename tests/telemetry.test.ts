@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'claude-code/testing'
+import { describe, expect } from 'claude-code/testing'
 
 import {
   AUTOLOAD_LINE, CAPTURE_DEADLINE_MS, PLACEHOLDER, REQUEST_MAX_AGE_MS, SHOT_POLL_MS, SHOT_WAIT_MS, STALE_MS,
@@ -7,6 +7,7 @@ import {
 import { GODOT_CSHARP } from '../hooks/packs/godot-csharp'
 import { NODE_VITE } from '../hooks/packs/node-vite'
 import type { ResolvedPack } from '../hooks/packs/types'
+import { test } from './kit'
 
 const NOW = 1_800_000_000_000
 const sample = (t: number, fps = 60, slowestFrameMs = 16.7) => ({ t, fps, slowestFrameMs, slowestPhysicsMs: 2.1, drawCalls: 412, objects: 1203, memMb: 230 })

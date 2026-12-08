@@ -1,8 +1,9 @@
-import { expect, mock, test } from 'claude-code/testing'
+import { expect, mock } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
 
 import { EXPLAIN_TEXTS, PERMISSIONS, PERMISSION_GROUPS } from '../hooks/core/permissions'
 import { AGENTS_TEXTS, AGENT_ROLES, DEFAULT_SKILLS, PLAN_FILES, agentsExplain } from '../hooks/core/skills'
+import { test } from './kit'
 
 const PANE = {
   plugin: 'ccinformer',

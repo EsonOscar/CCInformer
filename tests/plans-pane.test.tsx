@@ -1,7 +1,8 @@
-import { expect, mock, test } from 'claude-code/testing'
+import { expect, mock } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
 
 import { markdownLinks } from '../hooks/plans/archive'
+import { test } from './kit'
 
 const PANE = {
   plugin: 'ccinformer',
@@ -10,8 +11,6 @@ const PANE = {
   props: { title: 'CCInformer', isFocused: true, bodyColumns: 120, placement: 'dock', scroll: { offset: 0, bodyRows: 300 }, view: {} },
 } as const
 const TYPED = { origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 160 } } as const
-// The tests that run the clock for minutes take a while of real time.
-const CLOCK_HEAVY = { timeoutMs: 20_000 }
 
 const PACKS = '/home/test/.claude/ccinformer/packs'
 const VITE_PKG = JSON.stringify({ name: 'shop', devDependencies: { vite: '^5.0.0' } })
@@ -313,7 +312,7 @@ test('while Work › Plans shows, a checkpoint marked done shows within 5 s, ask
   await ui.unmount()
 })
 
-test('while Work › Plans shows, open PRs are asked about again each minute; one that merged raises a toast and the badge', CLOCK_HEAVY, async ($, on) => {
+test('while Work › Plans shows, open PRs are asked about again each minute; one that merged raises a toast and the badge', async ($, on) => {
   const prs: Record<number, string> = { ...SEARCH_PRS }
   const { clock, asked, toasts } = engine(on, { [PACKS + '/shop.pack.jsonc']: NO_PLANS_IN_PACK, '/repo/.local/plans/2026-10-29-search.md': SEARCH }, prs)
   await $.session.start({ cwd: '/repo', surface: 'terminal', isInteractive: true })
@@ -336,7 +335,7 @@ test('while Work › Plans shows, open PRs are asked about again each minute; on
   await ui.unmount()
 })
 
-test('away from Work › Plans, open PRs are asked about every 10 minutes in an active session, pane closed or not', CLOCK_HEAVY, async ($, on) => {
+test('away from Work › Plans, open PRs are asked about every 10 minutes in an active session, pane closed or not', async ($, on) => {
   const prs: Record<number, string> = { 44: 'OPEN' }
   const { clock, asked, toasts } = engine(on, { [PACKS + '/shop.pack.jsonc']: NO_PLANS_IN_PACK, '/repo/.local/plans/2026-10-29-search.md': SEARCH }, prs)
   await $.session.start({ cwd: '/repo', surface: 'terminal', isInteractive: true })
@@ -561,7 +560,7 @@ test('a pack plan with no archive folder says so, and a selected plan leaves Wor
 
 const REMINDER = '1 finished plan: archive it in Work › Plans (select it, then a)'
 
-test('a finished plan is reminded of at most once a day, by the check that runs away from the board', CLOCK_HEAVY, async ($, on) => {
+test('a finished plan is reminded of at most once a day, by the check that runs away from the board', async ($, on) => {
   const { clock, toasts } = engine(on, { [PACKS + '/shop.pack.jsonc']: NO_PLANS_IN_PACK, ['/repo/' + LOGIN]: ARCHIVE_TREE['/repo/' + LOGIN]! })
   await $.session.start({ cwd: '/repo', surface: 'terminal', isInteractive: true })
   await clock.settle()
@@ -574,7 +573,7 @@ test('a finished plan is reminded of at most once a day, by the check that runs 
   expect(toasts).toEqual([REMINDER])
 })
 
-test('the reminder comes again once a day has passed since the last, whichever session gave it', CLOCK_HEAVY, async ($, on) => {
+test('the reminder comes again once a day has passed since the last, whichever session gave it', async ($, on) => {
   // Another session reminded 23 h 50 min before this one's first check (at 1 600 000): not yet, then due at the next.
   const lastAt = 1_600_000 - 24 * 60 * 60_000 + 600_000
   const { clock, toasts } = engine(
@@ -594,7 +593,7 @@ test('the reminder comes again once a day has passed since the last, whichever s
   expect(toasts).toEqual([REMINDER])
 })
 
-test('no reminder while nothing is finished', CLOCK_HEAVY, async ($, on) => {
+test('no reminder while nothing is finished', async ($, on) => {
   const { clock, toasts } = engine(on, { [PACKS + '/shop.pack.jsonc']: NO_PLANS_IN_PACK, '/repo/.local/plans/2026-10-29-search.md': SEARCH })
   await $.session.start({ cwd: '/repo', surface: 'terminal', isInteractive: true })
   await clock.settle()
@@ -604,13 +603,15 @@ test('no reminder while nothing is finished', CLOCK_HEAVY, async ($, on) => {
   expect(toasts).toEqual([])
 })
 
-test('with the board open on a finished plan for 10 minutes, no reminder comes', CLOCK_HEAVY, async ($, on) => {
+test('with the board open on a finished plan for 10 minutes, no reminder comes', async ($, on) => {
   const { clock, toasts } = engine(on, { [PACKS + '/shop.pack.jsonc']: NO_PLANS_IN_PACK, ['/repo/' + LOGIN]: ARCHIVE_TREE['/repo/' + LOGIN]! })
-  const ui = await openPlans($, clock)
+  // The board stays open while the minutes pass, but off screen: drawn at every tick, they cost the most real time.
+  await (await openPlans($, clock)).unmount()
   await $.turn.start({ text: 'go on', turnId: 'turn-1' })
   await clock.advance(600_000)
   await clock.settle()
   expect(toasts).toEqual([])
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
   expect(await ui.find({ type: 'Text', text: /ready to archive/ })).toBeDefined()
   await ui.unmount()
 })

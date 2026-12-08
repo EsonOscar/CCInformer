@@ -1,7 +1,8 @@
-import { describe, expect, test } from 'claude-code/testing'
+import { describe, expect } from 'claude-code/testing'
 
 import { addRun, flakedJobs, markFlaky, rerunRuns } from '../hooks/git/flaky'
 import type { CiCheck, CiSnapshot } from '../types'
+import { test } from './kit'
 
 const NOW = Date.parse('2026-01-10T12:00:00Z')
 const run = (id: number, attempt: number, createdAt: string, headSha = 'other1') => ({

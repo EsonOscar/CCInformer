@@ -1,8 +1,9 @@
-import { describe, expect, test } from 'claude-code/testing'
+import { describe, expect } from 'claude-code/testing'
 
 import { duration, manifestVersion, paneTitle, shortModel, tokens } from '../hooks/format'
 import { parseChecks, parseLog, parseNumstat, parseRuns, parseStatus, parseWorkflowMeta, parseWorktrees, phaseOf, withNumstat } from '../hooks/parse'
 import { contextTokens, isPush, summarize } from '../hooks/rows'
+import { test } from './kit'
 
 describe('git output', () => {
   test('status reads the branch, its upstream, ahead/behind and each kind of change', async () => {

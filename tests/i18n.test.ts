@@ -1,8 +1,9 @@
-import { describe, expect, test } from 'claude-code/testing'
+import { describe, expect } from 'claude-code/testing'
 
 import { keysetFindings, tableOf } from '../hooks/checks/i18n'
 import type { TableFile } from '../hooks/checks/i18n'
 import type { CheckSpec } from '../hooks/packs/types'
+import { test } from './kit'
 
 // A synthetic shop's translation tables: a shared one and one per module, da, en and sv required.
 const CHECK: CheckSpec = {

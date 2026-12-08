@@ -1,8 +1,9 @@
-import { expect, mock, test } from 'claude-code/testing'
+import { expect, mock } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
 
 import { readUsage, usageLine } from '../hooks/usage'
 import { scrolledTop } from '../hooks/view-pane'
+import { test } from './kit'
 
 const PANE = {
   plugin: 'ccinformer',

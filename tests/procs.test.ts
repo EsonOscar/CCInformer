@@ -1,9 +1,10 @@
-import { describe, expect, test } from 'claude-code/testing'
+import { describe, expect } from 'claude-code/testing'
 
 import { isLowMemory, memoryQuery, parseMemory, parseProcesses, parseVmStat, processQuery } from '../hooks/env/procs'
 import { mergeLayers } from '../hooks/packs/merge'
 import { NODE_VITE } from '../hooks/packs/node-vite'
 import type { PackManifest } from '../hooks/packs/types'
+import { test } from './kit'
 
 const USER: PackManifest = {
   schema: 1,

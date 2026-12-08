@@ -1,7 +1,8 @@
-import { describe, expect, test } from 'claude-code/testing'
+import { describe, expect } from 'claude-code/testing'
 
 import { phaseElapsed, phasesOf, shownPhase, shownRun, totalsOf } from '../hooks/phases'
 import type { AgentRow, AgentState, WorkflowRun } from '../types'
+import { test } from './kit'
 
 const RUN: WorkflowRun = {
   toolUseId: 'wf',

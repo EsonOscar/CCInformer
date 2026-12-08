@@ -1,5 +1,6 @@
-import { expect, mock, test } from 'claude-code/testing'
+import { expect, mock } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
+import { test } from './kit'
 
 // Minutes of mocked time, a tick at a time: slow in real time on a busy machine, which says nothing about the mod.
 const CLOCK_HEAVY = { timeoutMs: 60_000 }

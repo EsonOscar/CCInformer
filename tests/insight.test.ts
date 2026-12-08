@@ -1,9 +1,10 @@
-import { describe, expect, test } from 'claude-code/testing'
+import { describe, expect } from 'claude-code/testing'
 
 import { barSpan, ciOutcome, columnChart, compactionMarks, earlyFailureText, newFailures, sessionGroups, stepContext } from '../hooks/insight'
 import { mergeRecord, parseHead, projectDirName, runFromRecord, upgradeRun, withEffort } from '../hooks/records'
 import { pruneAgents, taskOf } from '../hooks/rows'
 import type { AgentRow, CiCheck, CiSnapshot, SessionBeat, StepRow, WorkflowRun } from '../types'
+import { test } from './kit'
 
 // The shape Claude Code writes for a finished run (trimmed from a real one).
 const RECORD = JSON.stringify({

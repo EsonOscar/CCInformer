@@ -1,5 +1,6 @@
-import { expect, mock, test } from 'claude-code/testing'
+import { expect, mock } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
+import { test } from './kit'
 
 const TYPED = { origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 160 } } as const
 const PANE = {
@@ -8,7 +9,6 @@ const PANE = {
   requestId: 'ccinformer',
   props: { title: 'CCInformer', isFocused: true, bodyColumns: 100, placement: 'dock', scroll: { offset: 0, bodyRows: 120 }, view: {} },
 } as const
-const CLOCK_HEAVY = { timeoutMs: 20_000 }
 const REPO_KEY = '-repo-git'
 const MARKER = 'ccinformer-ci:abc1234-1'
 
@@ -158,14 +158,14 @@ const mainEnd = (turnId: string) => ({ answer: '', durationMs: 1, isAborted: fal
 const handoffs = (env: Env) => env.submits.filter(s => s.text.startsWith('ccinformer-ci:'))
 const isDenied = (r: unknown) => !!(r as { deny?: string }).deny
 
-test('passive: a failed check only toasts, as before', CLOCK_HEAVY, async ($, on) => {
+test('passive: a failed check only toasts, as before', async ($, on) => {
   const env = engine(on)
   await failCi($, env)
   expect(env.toasts).toContain('✗ CI failed on PR #7: lint')
   expect(handoffs(env)).toEqual([])
 })
 
-test('active: the failed job is read, one turn brings its log and the diff to the session, and a re-poll brings no other', CLOCK_HEAVY, async ($, on) => {
+test('active: the failed job is read, one turn brings its log and the diff to the session, and a re-poll brings no other', async ($, on) => {
   const env = engine(on, { mode: 'active' })
   await failCi($, env)
   expect(env.commands).toContain('gh run view --job 11 --log-failed')
@@ -182,7 +182,7 @@ test('active: the failed job is read, one turn brings its log and the diff to th
   expect(handoffs(env).length).toBe(1)
 })
 
-test("the hand-off leaves the pack's generated output out of the diff, and names it", CLOCK_HEAVY, async ($, on) => {
+test("the hand-off leaves the pack's generated output out of the diff, and names it", async ($, on) => {
   const pack = `{ "schema": 1, "id": "acme-shop", "version": "1", "match": { "remote": ["github.com/acme/*"] },
     "noise": [{ "id": "dist", "glob": "dist/**", "kind": "generated" }] }`
   const section = (path: string, line: string) => [`diff --git a/${path} b/${path}`, `--- a/${path}`, `+++ b/${path}`, '@@ -1 +1 @@', '-x', '+' + line].join('\n')
@@ -195,13 +195,13 @@ test("the hand-off leaves the pack's generated output out of the diff, and names
   expect(text).toContain('Left out as noise (generated or editor rewrites only): dist/app.js; read them if they matter.')
 })
 
-test('a headless session never hands a failure over', CLOCK_HEAVY, async ($, on) => {
+test('a headless session never hands a failure over', async ($, on) => {
   const env = engine(on, { mode: 'active' })
   await failCi($, env, false)
   expect(handoffs(env)).toEqual([])
 })
 
-test('the hand-off turn may only read; before it, after it and in subagents nothing is denied', CLOCK_HEAVY, async ($, on) => {
+test('the hand-off turn may only read; before it, after it and in subagents nothing is denied', async ($, on) => {
   const env = engine(on, { mode: 'active' })
   await failCi($, env)
   const edit = () => $.tool.call({ tool: 'Edit', file_path: '/repo/src/a.ts', old_string: 'a', new_string: 'b' } as never)
@@ -223,7 +223,7 @@ test('the hand-off turn may only read; before it, after it and in subagents noth
   expect(isDenied(await edit())).toBe(false)
 })
 
-test("a hand-off turn whose end never arrives doesn't make the next turn read-only; typing into it takes it over", CLOCK_HEAVY, async ($, on) => {
+test("a hand-off turn whose end never arrives doesn't make the next turn read-only; typing into it takes it over", async ($, on) => {
   const env = engine(on, { mode: 'active' })
   await failCi($, env)
   const edit = () => $.tool.call({ tool: 'Edit', file_path: '/repo/src/a.ts', old_string: 'a', new_string: 'b' } as never)
@@ -239,7 +239,7 @@ test("a hand-off turn whose end never arrives doesn't make the next turn read-on
   expect(isDenied(await edit())).toBe(false)
 })
 
-test('a refused hand-off says so, and no turn is read-only', CLOCK_HEAVY, async ($, on) => {
+test('a refused hand-off says so, and no turn is read-only', async ($, on) => {
   const env = engine(on, { mode: 'active', submitDrop: 'a host limit was reached' })
   await failCi($, env)
   expect(env.toasts).toContain("CI investigation didn't start: a host limit was reached")
@@ -247,7 +247,7 @@ test('a refused hand-off says so, and no turn is read-only', CLOCK_HEAVY, async 
   expect(isDenied(await $.tool.call({ tool: 'Edit', file_path: '/repo/src/a.ts', old_string: 'a', new_string: 'b' } as never))).toBe(false)
 })
 
-test('Code > Git shows the mode, i switches it, and a mode another session set shows after a refresh', CLOCK_HEAVY, async ($, on) => {
+test('Code > Git shows the mode, i switches it, and a mode another session set shows after a refresh', async ($, on) => {
   // Another session already made this repo active: the store says so before this session knew.
   const env = engine(on, { mode: 'active' })
   await $.session.start({ cwd: '/repo', surface: 'terminal', isInteractive: true })
@@ -267,7 +267,7 @@ test('Code > Git shows the mode, i switches it, and a mode another session set s
   await ui.unmount()
 })
 
-test("the latest look's state shows under the mode", CLOCK_HEAVY, async ($, on) => {
+test("the latest look's state shows under the mode", async ($, on) => {
   const env = engine(on, { mode: 'active' })
   await failCi($, env)
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
@@ -277,7 +277,7 @@ test("the latest look's state shows under the mode", CLOCK_HEAVY, async ($, on) 
   await ui.unmount()
 })
 
-test('/ccinformer ci switches the mode and looks into a failure on request, with the pane closed and no CI read yet', CLOCK_HEAVY, async ($, on) => {
+test('/ccinformer ci switches the mode and looks into a failure on request, with the pane closed and no CI read yet', async ($, on) => {
   const env = engine(on)
   await $.session.start({ cwd: '/repo', surface: 'terminal', isInteractive: true })
   await env.clock.settle()
@@ -299,7 +299,7 @@ test('/ccinformer ci switches the mode and looks into a failure on request, with
   expect(handoffs(env).length).toBe(1)
 })
 
-test('Look into failed CI off: a repo set to active hands nothing over, and switching it on says it is held off', CLOCK_HEAVY, async ($, on) => {
+test('Look into failed CI off: a repo set to active hands nothing over, and switching it on says it is held off', async ($, on) => {
   const env = engine(on, { mode: 'active', permissions: { base: 'defaults', set: { 'claude.ciHandoff': false } } })
   await failCi($, env)
   expect(handoffs(env)).toEqual([])
@@ -308,7 +308,7 @@ test('Look into failed CI off: a repo set to active hands nothing over, and swit
   expect(reply.text).toContain('It stays held off while Look into failed CI is off in Debug › Settings.')
 })
 
-test('a hand-off on its way when Look into failed CI is switched off is stopped before it reaches the session', CLOCK_HEAVY, async ($, on) => {
+test('a hand-off on its way when Look into failed CI is switched off is stopped before it reaches the session', async ($, on) => {
   const env = engine(on, { mode: 'active', slowLog: true })
   await failCi($, env)
   // The failed job's log is being read; meanwhile the person switches the hand-off off.
@@ -323,7 +323,7 @@ test('a hand-off on its way when Look into failed CI is switched off is stopped 
   await ui.unmount()
 })
 
-test('Code > Git says when a Settings switch holds the mode off', CLOCK_HEAVY, async ($, on) => {
+test('Code > Git says when a Settings switch holds the mode off', async ($, on) => {
   const env = engine(on, { mode: 'active', permissions: { base: 'defaults', set: { 'claude.ciHandoff': false, 'notify.ciToast': false } } })
   await $.session.start({ cwd: '/repo', surface: 'terminal', isInteractive: true })
   await env.clock.settle()
@@ -356,7 +356,7 @@ const poll = async ($: Dollar, env: Env, state: Record<string, Bucket>) => {
 }
 const EARLY_TOAST = 'A CI check failed while others still run: Claude looks into it in a turn of its own (read-only)'
 
-test('active: a check that fails while others run is handed over at once, its log read through the API; the end hands nothing more', CLOCK_HEAVY, async ($, on) => {
+test('active: a check that fails while others run is handed over at once, its log read through the API; the end hands nothing more', async ($, on) => {
   const env = engine(on, { mode: 'active' })
   await startOn($, env, { lint: 'pending', build: 'pending' })
   await poll($, env, { lint: 'fail', build: 'pending' })
@@ -375,7 +375,7 @@ test('active: a check that fails while others run is handed over at once, its lo
   expect(handoffs(env).length).toBe(1)
 })
 
-test('active: a check that fails on a later poll gets a hand-off of its own, naming the one before', CLOCK_HEAVY, async ($, on) => {
+test('active: a check that fails on a later poll gets a hand-off of its own, naming the one before', async ($, on) => {
   const env = engine(on, { mode: 'active' })
   await startOn($, env, { lint: 'pending', build: 'pending', e2e: 'pending' })
   await poll($, env, { lint: 'fail', build: 'pending', e2e: 'pending' })
@@ -391,7 +391,7 @@ test('active: a check that fails on a later poll gets a hand-off of its own, nam
   expect(handoffs(env).length).toBe(2)
 })
 
-test("one hand-off at a time: the next waits until the turn before it has started, and that turn stays read-only", CLOCK_HEAVY, async ($, on) => {
+test("one hand-off at a time: the next waits until the turn before it has started, and that turn stays read-only", async ($, on) => {
   const env = engine(on, { mode: 'active', gate: true })
   const edit = () => $.tool.call({ tool: 'Edit', file_path: '/repo/src/a.ts', old_string: 'a', new_string: 'b' } as never)
   await startOn($, env, { lint: 'pending', build: 'pending', e2e: 'pending' })
@@ -414,7 +414,7 @@ test("one hand-off at a time: the next waits until the turn before it has starte
   expect(isDenied(await edit())).toBe(true)
 })
 
-test("a check another session claimed isn't handed over again, nor its log read", CLOCK_HEAVY, async ($, on) => {
+test("a check another session claimed isn't handed over again, nor its log read", async ($, on) => {
   const head = 'abc1234def5678'
   const byCheck = engine(on, { mode: 'active', claims: [{ head, session: 'other-session', check: 'CI/lint' }] })
   await startOn($, byCheck, { lint: 'pending', build: 'pending' })
@@ -423,14 +423,14 @@ test("a check another session claimed isn't handed over again, nor its log read"
   expect(byCheck.commands.some(c => c.startsWith('gh run view') || c.startsWith('gh api'))).toBe(false)
 })
 
-test('an older version claimed the whole commit: nothing is handed over', CLOCK_HEAVY, async ($, on) => {
+test('an older version claimed the whole commit: nothing is handed over', async ($, on) => {
   const env = engine(on, { mode: 'active', claims: [{ head: 'abc1234def5678', session: 'other-session' }] })
   await startOn($, env, { lint: 'pending', build: 'pending' })
   await poll($, env, { lint: 'fail', build: 'pending' })
   expect(handoffs(env)).toEqual([])
 })
 
-test('passive: a check that fails while others run gives a toast at once, then the end toast; no hand-off', CLOCK_HEAVY, async ($, on) => {
+test('passive: a check that fails while others run gives a toast at once, then the end toast; no hand-off', async ($, on) => {
   const env = engine(on)
   await startOn($, env, { lint: 'pending', build: 'pending' })
   await poll($, env, { lint: 'fail', build: 'pending' })
@@ -441,14 +441,14 @@ test('passive: a check that fails while others run gives a toast at once, then t
   expect(handoffs(env)).toEqual([])
 })
 
-test('passive with the CI finished toast off: no early toast either', CLOCK_HEAVY, async ($, on) => {
+test('passive with the CI finished toast off: no early toast either', async ($, on) => {
   const env = engine(on, { permissions: { base: 'defaults', set: { 'notify.ciToast': false } } })
   await startOn($, env, { lint: 'pending', build: 'pending' })
   await poll($, env, { lint: 'fail', build: 'pending' })
   expect(env.toasts.filter(t => t.startsWith('✗'))).toEqual([])
 })
 
-test('Look into failed CI off: an early failure in an active repo reads nothing and hands nothing over', CLOCK_HEAVY, async ($, on) => {
+test('Look into failed CI off: an early failure in an active repo reads nothing and hands nothing over', async ($, on) => {
   const env = engine(on, { mode: 'active', permissions: { base: 'defaults', set: { 'claude.ciHandoff': false } } })
   await startOn($, env, { lint: 'pending', build: 'pending' })
   await poll($, env, { lint: 'fail', build: 'pending' })
@@ -456,7 +456,7 @@ test('Look into failed CI off: an early failure in an active repo reads nothing 
   expect(env.commands.some(c => c.startsWith('gh api'))).toBe(false)
 })
 
-test('asked while CI still runs: the failed job is read through the API and handed over', CLOCK_HEAVY, async ($, on) => {
+test('asked while CI still runs: the failed job is read through the API and handed over', async ($, on) => {
   const env = engine(on)
   await startOn($, env, { lint: 'pending', build: 'pending' })
   env.ci.state = { lint: 'fail', build: 'pending' }
@@ -466,7 +466,7 @@ test('asked while CI still runs: the failed job is read through the API and hand
   expect(handoffs(env)[0]!.text).toContain('job 11: x is unused')
 })
 
-test("asked in an active repo when the ask's own refresh first sees the failure: one hand-off", CLOCK_HEAVY, async ($, on) => {
+test("asked in an active repo when the ask's own refresh first sees the failure: one hand-off", async ($, on) => {
   const env = engine(on, { mode: 'active' })
   await startOn($, env, { lint: 'pending', build: 'pending' })
   env.ci.state = { lint: 'fail', build: 'pending' }
@@ -481,7 +481,7 @@ test("asked in an active repo when the ask's own refresh first sees the failure:
 const flakyLists = (env: Env) => env.commands.filter(c => c.startsWith('gh run list --created')).length
 const FLAKY_LINE = '(likely flaky: failed, then passed on a rerun, in 1 other run in the last 7 days)'
 
-test('a failed check whose job lately flaked elsewhere is marked in the row, the hand-off and the toast; the reruns are read once', CLOCK_HEAVY, async ($, on) => {
+test('a failed check whose job lately flaked elsewhere is marked in the row, the hand-off and the toast; the reruns are read once', async ($, on) => {
   const env = engine(on, { mode: 'active', reruns: { exitCode: 0 } })
   await startOn($, env, { lint: 'pending', e2e: 'pending', build: 'pending' })
   expect(flakyLists(env)).toBe(0)
@@ -500,14 +500,14 @@ test('a failed check whose job lately flaked elsewhere is marked in the row, the
   expect(flakyLists(env)).toBe(1)
 })
 
-test('passive: a likely-flaky check that fails while others run is marked in the early toast', CLOCK_HEAVY, async ($, on) => {
+test('passive: a likely-flaky check that fails while others run is marked in the early toast', async ($, on) => {
   const env = engine(on, { reruns: { exitCode: 0 } })
   await startOn($, env, { e2e: 'pending', build: 'pending' })
   await poll($, env, { e2e: 'fail', build: 'pending' })
   expect(env.toasts).toContain('✗ CI check failed on PR #7: e2e (likely flaky) (1 still running)')
 })
 
-test('active: a failure that is only a likely-flaky check is still handed over, marked', CLOCK_HEAVY, async ($, on) => {
+test('active: a failure that is only a likely-flaky check is still handed over, marked', async ($, on) => {
   const env = engine(on, { mode: 'active', reruns: { exitCode: 0 } })
   await startOn($, env, { e2e: 'pending', build: 'pending' })
   await poll($, env, { e2e: 'fail', build: 'pass' })
@@ -515,7 +515,7 @@ test('active: a failure that is only a likely-flaky check is still handed over, 
   expect(handoffs(env)[0]!.text).toContain(FLAKY_LINE)
 })
 
-test("gh can't list the runs: nothing is marked, and the list isn't asked again on the next poll", CLOCK_HEAVY, async ($, on) => {
+test("gh can't list the runs: nothing is marked, and the list isn't asked again on the next poll", async ($, on) => {
   const env = engine(on, { mode: 'active', reruns: { exitCode: 1 } })
   await startOn($, env, { lint: 'pending', e2e: 'pending' })
   await poll($, env, { lint: 'fail', e2e: 'pending' })
@@ -525,7 +525,7 @@ test("gh can't list the runs: nothing is marked, and the list isn't asked again 
   expect(handoffs(env).some(h => h.text.includes('likely flaky'))).toBe(false)
 })
 
-test("no failed check: the repo's reruns aren't read", CLOCK_HEAVY, async ($, on) => {
+test("no failed check: the repo's reruns aren't read", async ($, on) => {
   const env = engine(on, { mode: 'active', reruns: { exitCode: 0 } })
   await startOn($, env, { lint: 'pending', e2e: 'pending' })
   await poll($, env, { lint: 'pass', e2e: 'pass' })
