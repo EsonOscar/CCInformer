@@ -35,6 +35,17 @@ describe('the row of a call that left a shell open', () => {
     expect(shellFrom('Bash', { command: 'ls' }, { taskId: 'mon-3' }, '', 5)).toBeNull()
   })
 
+  test('a row keeps the output file its result text names, and for Bash the file its command redirects to', async () => {
+    const text = 'Command running in background with ID: bg-1. Output is being written to: /tmp/t/tasks/bg-1.output. You will be notified when it completes.'
+    expect(shellFrom('Bash', { command: 'npm test > out.log 2>&1' }, { backgroundTaskId: 'bg-1' }, '', 5, text, '/repo')).toEqual(
+      row('bg-1', { command: 'npm test > out.log 2>&1', startedAt: 5, output: '/tmp/t/tasks/bg-1.output', follows: '/repo/out.log' }),
+    )
+    // Windows PowerShell's `>` writes UTF-16, so its redirects aren't followed.
+    expect(shellFrom('PowerShell', { command: 'npm test > out.log' }, { backgroundTaskId: 'bg-2' }, '', 5, '', 'C:\\repo')?.follows).toBeUndefined()
+    // Nothing named, nothing kept: the row has neither key.
+    expect(shellFrom('Bash', { command: 'npm run dev' }, { backgroundTaskId: 'bg-1' }, '', 5, 'ok', '/repo')).toEqual(row('bg-1', { startedAt: 5 }))
+  })
+
   test('the command is its first line, without a carriage return, at most 200 characters', async () => {
     expect(shellFrom('PowerShell', { command: 'npm run dev\r\nWrite-Host done' }, { backgroundTaskId: 'bg-1' }, '', 5)?.command).toBe('npm run dev')
     const long = shellFrom('Bash', { command: 'x'.repeat(500) + '\nsecond' }, { backgroundTaskId: 'bg-1' }, '', 5)?.command ?? ''
