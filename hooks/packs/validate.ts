@@ -32,6 +32,8 @@ export type Checked<T> = { value: T; reasons: [] } | { value?: undefined; reason
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every(s => typeof s === 'string')
+// A path that stays inside the repo: no leading slash or backslash, no drive letter, no `..` step.
+const isInsideRepo = (path: string): boolean => !/^([a-z]:|[\\/])/i.test(path) && !path.split(/[\\/]/).includes('..')
 
 // What a field holds: a string, a list of strings, a number above 0, true or false, one value of a list, or a shape
 // checked on its own ('any').
@@ -306,7 +308,7 @@ const checkDetect = (detect: unknown): string[] => {
     const where = `detect rule ${i + 1}`
     if (!isObject(rule)) return reasons.push(`${where} must be an object, { "file": "<file>", "weight": 1 }`)
     reasons.push(...checkShape(where, rule, DETECT_SHAPE, DETECT_REQUIRED))
-    if (typeof rule.file === 'string' && (/^([a-z]:|[\\/])/i.test(rule.file) || rule.file.split(/[\\/]/).includes('..')))
+    if (typeof rule.file === 'string' && !isInsideRepo(rule.file))
       reasons.push(`${where}: "file" must be a path inside the repo, such as "package.json"`)
   })
   if (!detect.some(r => isObject(r) && r.required === true)) reasons.push('"detect" needs one rule with "required": true, so the built-in applies only where its stack is')
@@ -375,6 +377,8 @@ const checkPlans = (plans: unknown): string[] => {
   if (!isObject(plans)) return ['"plans" must be an object, { "globs": [".local/*.md"] }']
   const reasons = checkShape('"plans"', plans, PLANS_SHAPE, {})
   if (plans.globs === undefined || (isStrings(plans.globs) && !plans.globs.length)) reasons.push('"plans" needs "globs", the plan files as globs, e.g. [".local/*.md"]')
+  // The board moves a plan there and rewrites the links to it, so it must stay inside the repo.
+  if (typeof plans.archiveDir === 'string' && !isInsideRepo(plans.archiveDir)) reasons.push('"plans": "archiveDir" must be a folder inside the repo, such as ".local/archive"')
   if (plans.results !== undefined)
     reasons.push(...(isObject(plans.results) ? checkShape('"plans"', plans.results, RESULTS_SHAPE, { glob: true }, 'results.') : ['"plans": "results" must be an object, { "glob": "<results>" }']))
   return reasons
