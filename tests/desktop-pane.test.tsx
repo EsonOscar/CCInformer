@@ -1,5 +1,6 @@
-import { expect, mock, test } from 'claude-code/testing'
+import { expect, mock } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
+import { test } from './kit'
 
 // The pane off the terminal: the desktop app (and VS Code, mobile) lays a page out, where a layer drawn on top sits
 // above everything else and the surface scrolls the pane itself. So there the pane is one plain column, while the

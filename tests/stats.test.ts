@@ -1,9 +1,10 @@
-import { describe, expect, test } from 'claude-code/testing'
+import { describe, expect } from 'claude-code/testing'
 
 import { runFromRecord } from '../hooks/records'
 import { isFull, modelFamily, phaseModels, statsFor, summarizeRun, workflowNames } from '../hooks/stats'
 import { agentFacts } from '../hooks/view-agents'
 import type { AgentRow, RunSummary } from '../types'
+import { test } from './kit'
 
 type Agent = { label: string; phase: string; model: string; start: number; ms?: number; tokens?: number }
 

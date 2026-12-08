@@ -1,7 +1,8 @@
-import { expect, test } from 'claude-code/testing'
+import { expect } from 'claude-code/testing'
 
 import type { SkillsSettings } from '../types'
 import { AGENT_ROLES, DEFAULT_SKILLS, agentChoice, agentsExplain, changedCount, cycled, skillsFrom, skillsRest, skillsText, withoutAgents } from '../hooks/core/skills'
+import { test } from './kit'
 
 test('the skills file: planFiles false is off, anything else is on', () => {
   expect(skillsFrom('{ "planFiles": false }')).toEqual({ planFiles: false, agents: {} })

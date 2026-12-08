@@ -1,10 +1,11 @@
-import { describe, expect, mock, test } from 'claude-code/testing'
+import { describe, expect, mock } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
 
 import type { Area } from '../types'
 import { areaDef } from '../hooks/areas'
 import { areaBarFit, viewBarFit, wrapRows } from '../hooks/ui'
 import type { Badge } from '../hooks/ui'
+import { test } from './kit'
 
 // The terminal's header is drawn over the content at a height worked out before drawing, so a bar that doesn't fit one
 // row must take more rows rather than squeeze: a squeezed last item wrapped into a narrow column ("Set / tin / gs") and

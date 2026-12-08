@@ -1,8 +1,9 @@
-import { describe, expect, test } from 'claude-code/testing'
+import { describe, expect } from 'claude-code/testing'
 
 import { connectionFindings, nodePathFindings, nodePathsIn, parseScene, removedNames, resToRepo, scriptInfo } from '../hooks/checks/tscn'
 import type { ScriptInfo } from '../hooks/checks/tscn'
 import type { CheckSpec } from '../hooks/packs/types'
+import { test } from './kit'
 
 // An invented lobby, written from Godot 4's documented scene format: a root with a C# script, a side bar with
 // a gauge and a marquee, a play button wired to the root, and an instanced pennant scene.

@@ -1,7 +1,8 @@
-import { describe, expect, mock, test } from 'claude-code/testing'
+import { describe, expect, mock } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
 
 import { AUTOLOAD_LINE, PLACEHOLDER, SHOT_WAIT_MS, TELEMETRY_TEXTS as T } from '../hooks/env/telemetry'
+import { test } from './kit'
 
 const PANE = {
   plugin: 'ccinformer',
@@ -20,8 +21,6 @@ const REQUEST = '/repo/.local/telemetry/request.json'
 const SCRIPT = '/repo/addons/ccinformer/ccinformer_telemetry.gd'
 const VITE_PKG = JSON.stringify({ name: 'shop', devDependencies: { vite: '^5.0.0' } })
 
-// Four minutes of mocked clock take real time on a busy machine.
-const CLOCK_HEAVY = { timeoutMs: 20_000 }
 const posix = (path: string) => path.replace(/\\/g, '/').replace(/^[a-z]:/i, '')
 const sample = (t: number) => ({ t, fps: 60, slowestFrameMs: 16.7, slowestPhysicsMs: 2.1, drawCalls: 412, objects: 1203, memMb: 230 })
 const telemetry = (over: Record<string, unknown> = {}) =>
@@ -145,10 +144,11 @@ describe('Game telemetry in Now › Env', () => {
     await ui.unmount()
   })
 
-  test('the file is stat-ed each second while Env shows, also after 4 minutes with no turn and no key, and read only when it changed', CLOCK_HEAVY, async ($, on) => {
+  test('the file is stat-ed each second while Env shows, also after 4 minutes with no turn and no key, and read only when it changed', async ($, on) => {
     const { clock, seen, game } = engine(on, godot({ [TELEMETRY]: telemetry() }))
     await start($)
-    const ui = await openEnv($, clock)
+    // Env stays open while the minutes pass, but off screen: drawn at every tick, they cost the most real time.
+    await (await openEnv($, clock)).unmount()
     await clock.advance(240_000)
     await clock.settle()
     const before = telemetryStats(seen)
@@ -161,15 +161,17 @@ describe('Game telemetry in Now › Env', () => {
     await clock.advance(1000)
     await clock.settle()
     expect(seen.reads.filter(p => p === TELEMETRY).length).toBe(reads + 1)
+    const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
     expect(await ui.find({ type: 'Text', text: /60 fps/ })).toBeDefined()
     await ui.unmount()
   })
 
-  test('while the game runs the processes are read every 30 s with no turn, and at once when it starts or stops', CLOCK_HEAVY, async ($, on) => {
+  test('while the game runs the processes are read every 30 s with no turn, and at once when it starts or stops', async ($, on) => {
     const { clock, seen, game } = engine(on, godot())
     const processReads = () => seen.commands.filter(c => c.startsWith('ps ') || c.includes('Win32_Process')).length
     await start($)
-    const ui = await openEnv($, clock)
+    // Env stays open while the minutes pass, but off screen: drawn at every tick, they cost the most real time.
+    await (await openEnv($, clock)).unmount()
     // Past the active window with no game: the list isn't read.
     await clock.advance(250_000)
     await clock.settle()
@@ -196,7 +198,6 @@ describe('Game telemetry in Now › Env', () => {
     await clock.advance(60_000)
     await clock.settle()
     expect(processReads()).toBe(before)
-    await ui.unmount()
   })
 
   test('nothing is stat-ed on Sessions or with the pane closed', async ($, on) => {

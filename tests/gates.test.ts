@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'claude-code/testing'
+import { describe, expect } from 'claude-code/testing'
 
 import { expandParts } from '../hooks/env/classify'
 import {
@@ -19,6 +19,7 @@ import {
 import type { GateRule } from '../hooks/gates/match'
 import { mergeLayers } from '../hooks/packs/merge'
 import type { ApprovalRule, PackManifest, Tone } from '../hooks/packs/types'
+import { test } from './kit'
 
 const SCRIPTS = { 'db:migrate:staging': 'node tools/migrate.mjs --target staging', 'db:check:prod': 'node tools/check.mjs prod', test: 'vitest run' }
 const rule = (id: string, fields: Partial<ApprovalRule>): ApprovalRule => ({ id, tool: 'Bash', label: id, scope: 'once', ...fields })

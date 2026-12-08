@@ -1,7 +1,8 @@
-import { describe, expect, mock, test } from 'claude-code/testing'
+import { describe, expect, mock } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
 
 import { groupChanges, parseBranches, parsePr, parseStashes, parseStatus, previewDiff, previewNewFile } from '../hooks/parse'
+import { test } from './kit'
 
 describe('git output, part two', () => {
   test('changes group into conflicts, staged, unstaged and untracked; a file staged and changed again is in both', async () => {

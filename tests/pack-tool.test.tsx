@@ -1,8 +1,9 @@
-import { expect, mock, test } from 'claude-code/testing'
+import { expect, mock } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
 
 import { BUILTINS } from '../hooks/packs/builtins'
 import type { PackToolReport } from '../hooks/packs/check'
+import { test } from './kit'
 
 const TOOL = 'mcp__ccinformer__check_pack'
 const PACKS = '/home/test/.claude/ccinformer/packs'

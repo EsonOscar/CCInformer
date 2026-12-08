@@ -1,5 +1,6 @@
-import { expect, mock, test } from 'claude-code/testing'
+import { expect, mock } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
+import { test } from './kit'
 
 // Approval gates in a session: an invented shop whose user pack lists rules for staging and production.
 const PACKS = '/home/test/.claude/ccinformer/packs'

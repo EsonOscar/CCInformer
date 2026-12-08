@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'claude-code/testing'
+import { describe, expect } from 'claude-code/testing'
 
 import {
   archiveDirFor,
@@ -18,6 +18,7 @@ import { isFinished, mergedPrs, mergedToast, mergedWarnings, prState, prsToAsk }
 import { leadingIds, parsePlan } from '../hooks/plans/parse'
 import { readAgo } from '../hooks/view-plans'
 import type { PlanCheckpoint, PlanFile, PlanStatus } from '../types'
+import { test } from './kit'
 
 const board = (text: string, spec = {}) => parsePlan(text, spec).checkpoints.map(c => [c.id, c.status, c.title, c.prs])
 

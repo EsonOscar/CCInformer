@@ -1,5 +1,6 @@
-import { expect, mock, test } from 'claude-code/testing'
+import { expect, mock } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
+import { test } from './kit'
 
 const PANE = {
   plugin: 'ccinformer',
@@ -9,8 +10,6 @@ const PANE = {
 } as const
 
 const TYPED = { origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 160 } } as const
-// The mocked-clock tests run in real time too, and a busy machine can push them past the default 5 s.
-const CLOCK_HEAVY = { timeoutMs: 20_000 }
 
 const PACKS = '/home/test/.claude/ccinformer/packs'
 // Where a yes to repo trust is kept for /repo (its git folder made a key).
@@ -244,7 +243,7 @@ test("ESLint runs once per main turn, over every agent's files, and never at a s
   expect(runs.length).toBe(1)
 })
 
-test('one ESLint run at a time: a turn that ends during a run is checked after it', CLOCK_HEAVY, async ($, on) => {
+test('one ESLint run at a time: a turn that ends during a run is checked after it', async ($, on) => {
   const { clock, runs, mostAtOnce } = engine(on, { ...REPO }, { lintMs: 5000 })
   await $.session.start({ cwd: '/repo', surface: 'terminal', isInteractive: true })
   await clock.settle()

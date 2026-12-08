@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'claude-code/testing'
+import { describe, expect } from 'claude-code/testing'
 
 import { countLines, covers, eslintFindings, noteFor, ownedRules, regexFindings, sizeFindings, toolFindings, withoutInline } from '../hooks/checks/findings'
 import { matchesGlob, repoPath, toRepoFile } from '../hooks/checks/glob'
@@ -7,6 +7,7 @@ import { sarifResults } from '../hooks/checks/sarif'
 import { NO_SARIF_FILE, SARIF_FILE_TOO_BIG, TRUNCATED, hash8, outputFile, programCandidates, readRun, skipReason, takesFiles, toolArgv } from '../hooks/checks/tools'
 import { parseSuppressions, suppress } from '../hooks/checks/suppressions'
 import type { CheckSpec } from '../hooks/packs/types'
+import { test } from './kit'
 
 const SIZE: CheckSpec = {
   id: 'max-lines',

@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'claude-code/testing'
+import { describe, expect } from 'claude-code/testing'
 
 import { isRewriteOnly } from '../hooks/git/noise'
 import { BUILTINS } from '../hooks/packs/builtins'
@@ -8,6 +8,7 @@ import { NODE_VITE } from '../hooks/packs/node-vite'
 import { resolvePack } from '../hooks/packs/resolve'
 import type { PackInput } from '../hooks/packs/resolve'
 import { checkPack } from '../hooks/packs/validate'
+import { test } from './kit'
 
 // An invented game, Lantern: a Godot 4 project with C# scripts, and the same project before it had any.
 const CSHARP_PROJECT = '[application]\nconfig/name="Lantern"\nconfig/features=PackedStringArray("4.4", "C#", "Forward Plus")\n\n[dotnet]\n\nproject/assembly_name="Lantern"\n'

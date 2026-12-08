@@ -1,7 +1,8 @@
-import { describe, expect, test } from 'claude-code/testing'
+import { describe, expect } from 'claude-code/testing'
 
 import { CI_TEXTS, failedChecks, failedPart, handoffPrompt, isGuardedTurn, isReadOnlyTool, jobOf, logCommands, tailOf } from '../hooks/ci/investigate'
 import type { CiCheck, CiSnapshot } from '../types'
+import { test } from './kit'
 
 const check = (name: string, bucket: CiCheck['bucket'], link: string): CiCheck => ({ name, workflow: 'CI', bucket, startedAt: '', completedAt: '', link })
 const RUNS = 'https://github.com/acme/shop/actions/runs'
