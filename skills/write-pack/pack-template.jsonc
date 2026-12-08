@@ -154,6 +154,7 @@
   // are optional: the board has its own.
   "plans": {
     "globs": ["docs/plans/*.md"],
+    // Where a plan archived from the board moves: a folder inside the repo (no absolute path, drive letter or ..).
     "archiveDir": "docs/plans/archive",
     "checkpoint": "(?:CP|C|R)\\d+[a-z]?",
     "done": ["merged as #\\d+", "\\bdone\\b"],

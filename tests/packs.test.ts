@@ -439,6 +439,15 @@ describe('the shape of each entry', () => {
     expect(resolved.report.layers.find(l => l.source === 'shop.pack.jsonc')).toMatchObject({ state: 'refused', reasons: [needsGlobs] })
   })
 
+  test("a plan archive folder outside the repo refuses the pack: an absolute path, a drive letter or a step up with ..", async () => {
+    const archive = (archiveDir: string) => ({ schema: 1, id: 'acme-shop', version: '1', match: { remote: ['github.com/acme/*'] }, plans: { globs: ['.local/*.md'], archiveDir } })
+    const inside = '"plans": "archiveDir" must be a folder inside the repo, such as ".local/archive"'
+    for (const dir of ['/srv/plans', 'C:/plans', 'c:\\plans', '\\\\server\\share\\plans', '../plans', 'docs/../../plans', 'docs\\..\\..\\plans'])
+      expect(reasons(archive(dir)), dir).toEqual([inside])
+    for (const dir of ['.local/archive', 'docs/plans/archive/', 'docs\\plans\\archive', '..archive'])
+      expect(reasons(archive(dir)), dir).toEqual([])
+  })
+
   test('a user pack names the remotes it is for; a built-in the marker files that pick it', async () => {
     const user = (match: unknown) => ({ schema: 1, id: 'acme-shop', version: '1', match })
     const needsRemote = 'needs "match.remote", globs over host/owner/repo such as ["github.com/<owner>/<repo>"]'
