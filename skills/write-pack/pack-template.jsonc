@@ -130,6 +130,8 @@
         { "kind": "command", "argv": ["node", "tools/report.mjs"], "parse": "start: ([0-9.]+) KB", "scale": 1024,
           "freshAfter": "dist/index.html", "build": ["npm", "run", "build"] },
         { "kind": "ci-log", "job": "checks", "step": "Bundle budget", "parse": "start: ([0-9.]+) KB", "scale": 1024 },
+        // No effect yet: the four kinds below are accepted but never read, so they give no value. A json file does
+        // work as a limit's baseline, as above.
         { "kind": "json", "path": "perf/latest.json", "pointer": "/start" },
         { "kind": "dir-size", "path": "dist" },
         // stat: p95, max or count.
@@ -159,6 +161,7 @@
     "checkpoint": "(?:CP|C|R)\\d+[a-z]?",
     "done": ["merged as #\\d+", "\\bdone\\b"],
     "prRef": "#(\\d+)",
+    // No effect yet: nothing reads it.
     "results": { "glob": "perf/results/*.json", "index": "perf/index.json" },
   },
 
