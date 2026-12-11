@@ -59,7 +59,30 @@ describe('plan shapes', () => {
     expect(parsePlan(plan, {}).title).toBe('Shop backend: the plan')
   })
 
-  test('PR headings: "merged as #N" is done, a section label that only starts with an id is not one', async () => {
+  test('PRs that group checkpoints are not checkpoints: the plan is finished once its checkpoints are', async () => {
+    const plan = [
+      '# Search',
+      '## Checkpoints',
+      '### PR 1: storage',
+      '- **C1, schema:** merged as #11.',
+      '- **C2, writes:** merged as #11.',
+      '### PR 2: the page',
+      '- **C3, page:** merged as #12.',
+      '## The contract',
+      '**PR 2, the page:**',
+      '## Commits and PRs',
+      '- **PR 1** `feat(x): storage` (C1, C2).',
+    ].join('\n')
+    const { checkpoints } = parsePlan(plan, {})
+    expect(board(plan)).toEqual([
+      ['C1', 'done', 'schema', [11]],
+      ['C2', 'done', 'writes', [11]],
+      ['C3', 'done', 'page', [12]],
+    ])
+    expect(isFinished({ path: 'p.md', title: '', checkpoints })).toBe(true)
+  })
+
+  test('a pack that names PR ids: "merged as #N" is done, a section label that only starts with an id is not one', async () => {
     const plan = [
       '# Editor speed (October)',
       '### PR 1, previews v2 \u2014 merged as #353',
@@ -69,7 +92,7 @@ describe('plan shapes', () => {
       '| A risk | how it is handled |',
       '| R5a (server signing) changes storage later | the seams stay |',
     ].join('\n')
-    expect(board(plan)).toEqual([
+    expect(board(plan, { checkpoint: '(?:CP|C|R|PR ?)\\d+[a-z]?' })).toEqual([
       ['PR 1', 'done', 'previews v2', [353]],
       ['PR 2', 'open', 'lazy tiles (#4, plan mode)', [4]],
       ['PR 3', 'open', 'fonts', []],
