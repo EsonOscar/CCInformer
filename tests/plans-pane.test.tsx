@@ -127,7 +127,7 @@ test("Work › Plans lists each plan file's checkpoints, leaving out the archive
     '/repo/plans/backend.md': BACKEND,
     '/repo/plans/notes.md': '# Notes\nNothing planned here; R4 is only mentioned.',
     '/repo/plans/archive/old.md': '# Old\n### R9: archived \u2014 ✅',
-    '/repo/docs/web/editor.plan.md': '# Editor\n### PR 1, previews \u2014 merged as #353\n### PR 2, tiles',
+    '/repo/docs/web/editor.plan.md': '# Editor\n### CP1, previews \u2014 merged as #353\n### CP2, tiles',
   })
   await $.session.start({ cwd: '/repo', surface: 'terminal', isInteractive: true })
   await clock.settle()
@@ -143,7 +143,7 @@ test("Work › Plans lists each plan file's checkpoints, leaving out the archive
   expect(await ui.find({ type: 'Text', text: '▍NOTES.MD' })).toBeUndefined()
   expect(await ui.find({ type: 'Text', text: /R9/ })).toBeUndefined()
   const marks = (await ui.findAll({ type: 'Text' })).map(t => t.text).filter(t => ['✓', '◐', '○'].includes(t))
-  // Files in path order: docs/web/editor.plan.md (PR 1, PR 2), then plans/backend.md (R1, R2, R3).
+  // Files in path order: docs/web/editor.plan.md (CP1, CP2), then plans/backend.md (R1, R2, R3).
   expect(marks).toEqual(['✓', '○', '✓', '◐', '○'])
   await ui.unmount()
 })
